@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:ani_carreteras/core/res/app_colors.dart';
 import 'package:ani_carreteras/features/home/presentation/pages/home_page.dart';
@@ -11,151 +12,227 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  bool _isLoading = false;
+  // 1. Controladores y Variables de Estado
+  final _formKey = GlobalKey<FormState>();
+  final TextEditingController _userController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
 
-  void _onLogin() async {
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 2));
-    if (mounted) {
-      Navigator.pushReplacement(
+  bool _isLoading = false;
+  bool _obscurePassword = true;
+  bool _rememberMe = false; // Inicializado para evitar el error 'value != null'
+
+  // 2. Lógica de Ingreso (Maqueta estática)
+  void _performLogin() async {
+    if (_formKey.currentState!.validate()) {
+      setState(() => _isLoading = true);
+
+      // Simulación de validación institucional
+      await Future.delayed(const Duration(seconds: 1));
+
+      if (mounted) {
+        setState(() => _isLoading = false);
+        Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const HomePage())
-      );
+          MaterialPageRoute(builder: (context) => const HomePage()),
+        );
+      }
     }
   }
 
   @override
+  void dispose() {
+    _userController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // Obtenemos dimensiones para hacerla 100% responsiva
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Stack(
+        alignment: Alignment.topCenter,
         children: [
-          // 1. FONDO DE GRADIENTE SUPERIOR (Profundidad empresarial)
+
+          // --- FONDO: HEADER GEOMÉTRICO ---
           Container(
-            height: size.height * 0.45,
+            height: size.height * 0.35,
+            width: double.infinity,
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFF1A237E), Color(0xFF311B92)],
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
+              gradient: AppColors.logoGradient,
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(60),
+                bottomRight: Radius.circular(60),
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black26,
+                  blurRadius: 15,
+                  offset: Offset(0, 5),
+                )
+              ],
             ),
+          ).animate().slideY(
+            begin: -0.5,
+            end: 0,
+            duration: 600.ms,
+            curve: Curves.easeOutCirc,
           ),
 
-          Center(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  // 2. EL LOGO (Con una sombra suave para que resalte)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                    child: Image.asset(
-                      'assets/images/ani_logo.png',
-                      height: 120,
-                      fit: BoxFit.contain,
-                    ),
-                  ).animate().fadeIn(duration: 800.ms).moveY(begin: -20, end: 0),
+          // --- CONTENIDO PRINCIPAL ---
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 30),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(height: size.height * 0.05),
 
-                  const SizedBox(height: 30),
-
-                  // 3. TARJETA DE LOGIN (Diseño Moderno/Enterprise)
-                  Container(
-                    width: size.width * 0.85,
-                    padding: const EdgeInsets.all(30),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(25),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.15),
-                          blurRadius: 30,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "Acceso al Portal",
-                          style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1A237E),
-                              letterSpacing: 0.5
+                    // LOGO FLOTANTE
+                    Container(
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 20,
+                            offset: const Offset(0, 10),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        const Text(
-                          "Ingrese sus credenciales autorizadas",
-                          style: TextStyle(color: Colors.grey, fontSize: 14),
-                        ),
-                        const SizedBox(height: 35),
+                        ],
+                      ),
+                      child: Image.asset(
+                        'assets/images/ani_logo.png',
+                        height: size.height * 0.1, // Responsivo al alto del móvil
+                        fit: BoxFit.contain,
+                      ),
+                    ).animate().scale(
+                      delay: 400.ms,
+                      duration: 500.ms,
+                      curve: Curves.easeOutBack,
+                    ),
 
-                        _buildInputField(label: "Usuario", icon: Icons.person_outline),
-                        const SizedBox(height: 25),
-                        _buildInputField(label: "Contraseña", icon: Icons.lock_outline, isPassword: true),
+                    const SizedBox(height: 25),
 
-                        const SizedBox(height: 40),
+                    // TÍTULOS INSTITUCIONALES
+                    const Text(
+                      "ANI CARRETERAS",
+                      style: TextStyle(
+                        color: AppColors.primaryBlue,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.5,
+                      ),
+                    ).animate().fadeIn(delay: 500.ms),
 
-                        // BOTÓN CON EL GRADIENTE DEL LOGO
-                        _isLoading
-                            ? const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue))
-                            : InkWell(
-                          onTap: _onLogin,
-                          child: Container(
-                            height: 55,
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                                gradient: AppColors.logoGradient,
-                                borderRadius: BorderRadius.circular(15),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primaryBlue.withOpacity(0.3),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 5),
-                                  )
-                                ]
-                            ),
-                            child: const Center(
-                              child: Text(
-                                "INGRESAR",
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 2,
-                                    fontSize: 16
+                    const Text(
+                      "Portal de Fiscalización Digital",
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ).animate().fadeIn(delay: 600.ms),
+
+                    const SizedBox(height: 40),
+
+                    // --- FORMULARIO ---
+                    Form(
+                      key: _formKey,
+                      child: Column(
+                        children: [
+                          _buildStylishInput(
+                            controller: _userController,
+                            label: "Usuario Institucional",
+                            icon: Icons.person_outline_rounded,
+                          ).animate().slideX(begin: -0.1, end: 0, delay: 600.ms),
+
+                          const SizedBox(height: 20),
+
+                          _buildStylishInput(
+                            controller: _passwordController,
+                            label: "Contraseña",
+                            icon: Icons.lock_outline_rounded,
+                            isPassword: true,
+                            obscureText: _obscurePassword,
+                            onToggleVisibility: () =>
+                                setState(() => _obscurePassword = !_obscurePassword),
+                          ).animate().slideX(begin: 0.1, end: 0, delay: 700.ms),
+
+                          const SizedBox(height: 15),
+
+                          // CHECKBOX RECORDAR (Corregido)
+                          Row(
+                            children: [
+                              Checkbox(
+                                value: _rememberMe,
+                                activeColor: AppColors.primaryBlue,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(4),
                                 ),
+                                onChanged: (value) {
+                                  setState(() {
+                                    _rememberMe = value ?? false;
+                                  });
+                                },
                               ),
-                            ),
-                          ),
-                        ).animate().fadeIn(delay: 400.ms),
-                      ],
+                              const Text(
+                                "Recordar mis credenciales",
+                                style: TextStyle(color: Colors.grey, fontSize: 14),
+                              ),
+                            ],
+                          ).animate().fadeIn(delay: 800.ms),
+                        ],
+                      ),
                     ),
-                  ).animate().slideY(begin: 0.2, end: 0, duration: 600.ms, curve: Curves.easeOutCirc),
 
-                  const SizedBox(height: 40),
+                    const SizedBox(height: 35),
 
-                  // Detalle inferior (Barras del logo ANI)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(width: 40, height: 4, color: AppColors.lightBlue),
-                      const SizedBox(width: 5),
-                      Container(width: 40, height: 4, color: Colors.grey.shade300),
-                      const SizedBox(width: 5),
-                      Container(width: 40, height: 4, color: AppColors.lightBlue),
-                    ],
-                  ).animate().fadeIn(delay: 1.seconds),
+                    // --- BOTÓN DE INGRESO ---
+                    _isLoading
+                        ? const CircularProgressIndicator(color: AppColors.primaryBlue)
+                        : SizedBox(
+                      width: double.infinity,
+                      height: 58,
+                      child: ElevatedButton(
+                        onPressed: _performLogin,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryBlue,
+                          foregroundColor: Colors.white,
+                          elevation: 8,
+                          shadowColor: AppColors.primaryBlue.withOpacity(0.4),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: const Text(
+                          "INGRESAR AL SISTEMA",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                    ).animate().scale(delay: 900.ms),
 
-                  const SizedBox(height: 15),
-                  const Text(
-                    "Agencia Nacional de Infraestructura",
-                    style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.w500),
-                  ),
-                ],
+                    const SizedBox(height: 30),
+                    const Text(
+                      "© 2026 Agencia Nacional de Infraestructura",
+                      style: TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.bold),
+                    ),
+                    const Text(
+                      "Guatemala, Centro América",
+                      style: TextStyle(color: Colors.grey, fontSize: 10),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                ),
               ),
             ),
           ),
@@ -164,24 +241,61 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _buildInputField({required String label, required IconData icon, bool isPassword = false}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label.toUpperCase(),
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey, letterSpacing: 1),
-        ),
-        TextField(
-          obscureText: isPassword,
-          decoration: InputDecoration(
-            prefixIcon: Icon(icon, color: AppColors.primaryBlue, size: 20),
-            enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFFE0E0E0))),
-            focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AppColors.primaryBlue, width: 2)),
-            contentPadding: const EdgeInsets.symmetric(vertical: 15),
+  // WIDGET PARA LOS INPUTS ESTILIZADOS
+  Widget _buildStylishInput({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    bool isPassword = false,
+    bool obscureText = false,
+    VoidCallback? onToggleVisibility,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
           ),
+        ],
+      ),
+      child: TextFormField(
+        controller: controller,
+        obscureText: obscureText,
+        style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.w500),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: const TextStyle(color: Colors.grey, fontSize: 14),
+          floatingLabelStyle: const TextStyle(
+            color: AppColors.primaryBlue,
+            fontWeight: FontWeight.bold,
+          ),
+          prefixIcon: Icon(icon, color: AppColors.primaryBlue, size: 22),
+          suffixIcon: isPassword
+              ? IconButton(
+            icon: Icon(
+              obscureText
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+              color: Colors.grey,
+            ),
+            onPressed: onToggleVisibility,
+          )
+              : null,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding:   const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
         ),
-      ],
+        validator: (value) =>
+        (value == null || value.isEmpty) ? 'Campo requerido' : null,
+      ),
     );
   }
 }
